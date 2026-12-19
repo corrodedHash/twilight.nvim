@@ -164,7 +164,11 @@ function M.get_expand_root(node, opts)
 end
 
 function M.get_context(buf, line)
-  if config.options.treesitter and pcall(vim.treesitter.get_parser, buf) then
+  local ok, parser = false, nil
+  if config.options.treesitter then
+    ok, parser = pcall(vim.treesitter.get_parser, buf)
+  end
+  if ok and parser then
     local node = M.get_node(buf, line)
     local root = M.get_expand_root(node)
     if root then
@@ -208,8 +212,8 @@ function M.get_context(buf, line)
   if to > lcount then
     to = lcount
   end
-  if from < 1 then
-    from = 1
+  if from < 0 then
+    from = 0
   end
   while from > 0 and not M.is_empty(buf, from) do
     from = from - 1
@@ -219,7 +223,7 @@ function M.get_context(buf, line)
     to = to + 1
   end
 
-  return from + 1, to + 2
+  return math.min(from + 1, line + 1), math.max(to + 2, line + 2)
 end
 
 function M.is_valid_buf(buf)
